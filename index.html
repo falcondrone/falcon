@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Autonomous Drone System</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f2f2f2;
+      text-align: center;
+    }
+
+    .login-box {
+      background: white;
+      width: 300px;
+      margin: auto;
+      margin-top: 150px;
+      padding: 20px;
+      border-radius: 10px;
+    }
+
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 10px;
+    }
+
+    button {
+      background: green;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    #mainPage {
+      display: none;
+    }
+
+    #map {
+      height: 500px;
+      width: 90%;
+      margin: auto;
+      display: none;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="login-box">
+  <h2>Drone Login</h2>
+
+  <input id="username" placeholder="Username"><br>
+  <input id="password" type="password" placeholder="Password"><br>
+
+  <button onclick="login()">Login</button>
+
+  <p id="msg"></p>
+</div>
+
+<!-- MAIN PAGE -->
+<div id="mainPage">
+
+  <h1>Drone Navigation System</h1>
+
+  <button onclick="showMap()">See Map</button>
+
+  <div id="map"></div>
+
+  <p id="location"></p>
+
+  <button id="sendBtn" style="display:none;" onclick="sendLocation()">Send Drone</button>
+
+</div>
+
+<!-- Leaflet -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+
+// Firebase config
+var firebaseConfig = {
+  apiKey: "AIzaSyDf1MlySSxP2JqWNlkD50gNJSOc_b0EuCw",
+  authDomain: "dronenavigation-e0a33.firebaseapp.com",
+  databaseURL: "https://dronenavigation-e0a33-default-rtdb.firebaseio.com",
+  projectId: "dronenavigation-e0a33",
+  storageBucket: "dronenavigation-e0a33.firebasestorage.app",
+  messagingSenderId: "1021061117557",
+  appId: "1:1021061117557:web:76ec5243f38ff4d04f6a3c"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+
+// LOGIN FUNCTION
+function login() {
+  var user = document.getElementById("username").value;
+  var pass = document.getElementById("password").value;
+
+  if (user === "falcon" && pass === "123456") {
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("mainPage").style.display = "block";
+  } else {
+    document.getElementById("msg").innerHTML = "Invalid credentials!";
+  }
+}
+
+// MAP FUNCTIONS
+let map;
+let selectedLat, selectedLon;
+
+function showMap() {
+
+  document.getElementById("map").style.display = "block";
+
+  if (!map) {
+
+    map = L.map('map').setView([17.720, 83.300], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    map.on('click', function(e) {
+
+      selectedLat = e.latlng.lat;
+      selectedLon = e.latlng.lng;
+
+      document.getElementById("location").innerHTML =
+        "Selected Location: " + selectedLat + ", " + selectedLon;
+
+      document.getElementById("sendBtn").style.display = "inline";
+
+      L.marker([selectedLat, selectedLon]).addTo(map);
+    });
+  }
+}
+
+// SEND LOCATION TO FIREBASE
+function sendLocation() {
+
+  if (selectedLat && selectedLon) {
+
+    firebase.database().ref("droneLocation").set({
+      latitude: selectedLat,
+      longitude: selectedLon,
+      status: "NEW"
+    });
+
+    alert("Location sent to drone!");
+
+  } else {
+    alert("Please select a location on map.");
+  }
+}
+
+
+// 🔥 LIVE DRONE TRACKING (Step 4.1)
+let droneMarker;
+
+firebase.database().ref("droneLive").on("value", function(snapshot) {
+
+  let data = snapshot.val();
+
+  if (data && map) {
+
+    let lat = data.latitude;
+    let lon = data.longitude;
+
+    if (!droneMarker) {
+      droneMarker = L.marker([lat, lon]).addTo(map);
+    } else {
+      droneMarker.setLatLng([lat, lon]);
+    }
+
+  }
+});
+
+</script>
+
+</body>
+</html>
